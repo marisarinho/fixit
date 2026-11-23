@@ -19,3 +19,15 @@ Resultado: aceito com ajustes após execução local. A base Django, o teste de 
 Prompt (Codex): “vamos fzr minha parte que falta. mariana , faça no codigo sem comentarios e me de os comandos pra fazer no terminal”
 
 Resultado: aceito com ajustes. Foram implementados `Chamado`, `HistoricoChamado`, as recusas de comentário, avaliação e conclusão, e testes para os caminhos recusados e aceitos. Mariana gerou e aplicou a migration; 13 testes passaram com `--shuffle`, a cobertura ficou em 100% e os hooks executados passaram.
+
+## 2026-11-23 — Maria Clara — ambiente de desenvolvimento com Docker
+
+Prompt (Codex): orientação passo a passo para montar os arquivos do Docker e testar a rota de saúde.
+
+Resultado: ambiente montado e testado no navegador; a configuração lê `DJANGO_SECRET_KEY` do ambiente.
+
+## 2026-11-23 — Maria Clara — autenticação e áreas por grupo
+
+Prompt (Codex): implementar login e logout nativos do Django, grupos Solicitante e Técnico, proteção por URL, template base e testes com cobertura acima de 95%.
+
+Resultado: foram implementadas as áreas protegidas, o menu por grupo e os testes de integração. A especificação está em `docs/autenticacao.md`.

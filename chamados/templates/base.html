@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block titulo %}FixIt{% endblock %}</title>
+</head>
+<body>
+    <header>
+        <a href="{% url 'inicio' %}">FixIt</a>
+        <nav aria-label="Menu principal">
+            {% if user.is_authenticated %}
+                {% if eh_solicitante %}
+                    <a href="{% url 'area_solicitante' %}">Área do solicitante</a>
+                {% endif %}
+                {% if eh_tecnico %}
+                    <a href="{% url 'area_tecnico' %}">Área do técnico</a>
+                {% endif %}
+                <form method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button type="submit">Sair</button>
+                </form>
+            {% else %}
+                <a href="{% url 'login' %}">Entrar</a>
+            {% endif %}
+        </nav>
+    </header>
+    <main>
+        {% block conteudo %}{% endblock %}
+    </main>
+</body>
+</html>

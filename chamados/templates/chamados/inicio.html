@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+
+{% block conteudo %}
+<h1>Chamados de manutenção</h1>
+{% if user.is_authenticated %}
+    <p>Olá, {{ user.get_username }}.</p>
+    {% if not eh_solicitante and not eh_tecnico %}
+        <p>Sua conta ainda não está vinculada a um grupo do FixIt.</p>
+    {% endif %}
+{% else %}
+    <p>Entre para acessar a sua área.</p>
+{% endif %}
+{% endblock %}

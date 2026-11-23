@@ -66,12 +66,17 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "chamados.context_processors.papeis",
             ],
         },
     },
 ]
 
 WSGI_APPLICATION = "core.wsgi.application"
+
+LOGIN_URL = "login"
+LOGIN_REDIRECT_URL = "inicio"
+LOGOUT_REDIRECT_URL = "inicio"
 
 
 # Database
