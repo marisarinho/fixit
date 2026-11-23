@@ -1,0 +1,10 @@
+.git
+.venv
+.env
+__pycache__/
+*.pyc
+*.sqlite3
+.coverage
+.ruff_cache/
+.env.example.txt
+.dockerignore.txt
