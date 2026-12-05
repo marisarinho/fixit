@@ -7,7 +7,7 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from .forms import ChamadoForm, ComentarioForm
+from .forms import AvaliacaoForm, ChamadoForm, ComentarioForm
 from .models import Chamado
 
 SOLICITANTE = "Solicitante"
@@ -33,12 +33,14 @@ def _renderizar_detalhe_solicitante(
     chamado,
     erro_cancelamento="",
     comentario_form=None,
+    avaliacao_form=None,
     status=200,
 ):
     pode_comentar = chamado.status not in (
         Chamado.Status.CONCLUIDO,
         Chamado.Status.CANCELADO,
     )
+    pode_avaliar = chamado.status == Chamado.Status.CONCLUIDO
     return render(
         request,
         "chamados/solicitante_detalhe.html",
@@ -47,7 +49,9 @@ def _renderizar_detalhe_solicitante(
             "erro_cancelamento": erro_cancelamento,
             "historico": chamado.historico.select_related("autor"),
             "comentario_form": comentario_form or ComentarioForm(),
+            "avaliacao_form": avaliacao_form or AvaliacaoForm(),
             "pode_comentar": pode_comentar,
+            "pode_avaliar": pode_avaliar,
         },
         status=status,
     )
@@ -144,5 +148,27 @@ def comentar_chamado(request, chamado_id):
         request,
         chamado,
         comentario_form=form,
+        status=400,
+    )
+
+
+@exigir_grupo(SOLICITANTE)
+@require_POST
+def avaliar_chamado(request, chamado_id):
+    chamado = get_object_or_404(Chamado, pk=chamado_id, solicitante=request.user)
+    form = AvaliacaoForm(request.POST)
+    if form.is_valid():
+        try:
+            chamado.registrar_avaliacao(form.cleaned_data["nota"])
+        except ValidationError as erro:
+            for mensagem in erro.messages:
+                form.add_error(None, mensagem)
+        else:
+            messages.success(request, "Avaliação registrada com sucesso.")
+            return redirect("detalhe_chamado_solicitante", chamado_id=chamado.pk)
+    return _renderizar_detalhe_solicitante(
+        request,
+        chamado,
+        avaliacao_form=form,
         status=400,
     )

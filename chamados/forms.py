@@ -14,3 +14,11 @@ class ComentarioForm(forms.Form):
         label="Comentário",
         widget=forms.Textarea(attrs={"rows": 3}),
     )
+
+
+class AvaliacaoForm(forms.Form):
+    nota = forms.IntegerField(
+        label="Nota (1 a 5)",
+        min_value=1,
+        max_value=5,
+    )

@@ -84,6 +84,7 @@ class SolicitanteFluxoTests(TestCase):
         rotas_post = (
             reverse("cancelar_chamado", args=[self.chamado_aberto.pk]),
             reverse("comentar_chamado", args=[self.chamado_aberto.pk]),
+            reverse("avaliar_chamado", args=[self.chamado_concluido.pk]),
         )
         for usuario in (self.tecnico, self.sem_grupo):
             self.client.force_login(usuario)
@@ -112,10 +113,15 @@ class SolicitanteFluxoTests(TestCase):
             reverse("comentar_chamado", args=[self.chamado_outro.pk]),
             {"mensagem": "Tentativa"},
         )
+        avaliar = self.client.post(
+            reverse("avaliar_chamado", args=[self.chamado_outro.pk]),
+            {"nota": 5},
+        )
 
         self.assertEqual(detalhe.status_code, 404)
         self.assertEqual(cancelar.status_code, 404)
         self.assertEqual(comentar.status_code, 404)
+        self.assertEqual(avaliar.status_code, 404)
 
     def test_abrir_chamado_cria_registro_e_redireciona_para_detalhe(self):
         self.client.force_login(self.solicitante)
@@ -282,10 +288,66 @@ class SolicitanteFluxoTests(TestCase):
 
         self.assertEqual(HistoricoChamado.objects.count(), total_antes)
 
+    def test_avaliar_chamado_concluido_registra_nota(self):
+        self.client.force_login(self.solicitante)
+
+        for nota in (1, 5):
+            with self.subTest(nota=nota):
+                response = self.client.post(
+                    reverse("avaliar_chamado", args=[self.chamado_concluido.pk]),
+                    {"nota": nota},
+                )
+                self.assertRedirects(
+                    response,
+                    reverse("detalhe_chamado_solicitante", args=[self.chamado_concluido.pk]),
+                )
+                self.chamado_concluido.refresh_from_db()
+                self.assertEqual(self.chamado_concluido.nota_avaliacao, nota)
+                detalhe = self.client.get(
+                    reverse("detalhe_chamado_solicitante", args=[self.chamado_concluido.pk])
+                )
+                self.assertContains(detalhe, f"Avaliação atual: {nota}/5.")
+
+    def test_avaliar_chamado_com_nota_invalida_nao_altera_registro(self):
+        self.client.force_login(self.solicitante)
+
+        for nota in (0, 6, ""):
+            with self.subTest(nota=nota):
+                response = self.client.post(
+                    reverse("avaliar_chamado", args=[self.chamado_concluido.pk]),
+                    {"nota": nota},
+                )
+                self.assertEqual(response.status_code, 400)
+                self.assertTrue(response.context["avaliacao_form"].errors)
+                self.chamado_concluido.refresh_from_db()
+                self.assertIsNone(self.chamado_concluido.nota_avaliacao)
+
+    def test_recusa_2_bloqueia_avaliacao_antes_da_conclusao(self):
+        self.client.force_login(self.solicitante)
+        chamados = (
+            self.chamado_aberto,
+            self.chamado_em_andamento,
+            self.chamado_cancelado,
+        )
+        for chamado in chamados:
+            with self.subTest(status=chamado.status):
+                response = self.client.post(
+                    reverse("avaliar_chamado", args=[chamado.pk]),
+                    {"nota": 4},
+                )
+                self.assertEqual(response.status_code, 400)
+                self.assertContains(
+                    response,
+                    "A avaliação só pode ser registrada após a conclusão.",
+                    status_code=400,
+                )
+                chamado.refresh_from_db()
+                self.assertIsNone(chamado.nota_avaliacao)
+
     def test_acoes_do_solicitante_exigem_post(self):
         self.client.force_login(self.solicitante)
 
-        for rota in ("cancelar_chamado", "comentar_chamado"):
+        for rota in ("cancelar_chamado", "comentar_chamado", "avaliar_chamado"):
             with self.subTest(rota=rota):
                 response = self.client.get(reverse(rota, args=[self.chamado_aberto.pk]))
                 self.assertEqual(response.status_code, 405)

@@ -55,4 +55,17 @@
 {% else %}
     <p>Comentários encerrados para este chamado.</p>
 {% endif %}
+<h2>Avaliação</h2>
+{% if chamado.nota_avaliacao %}
+    <p>Avaliação atual: {{ chamado.nota_avaliacao }}/5.</p>
+{% endif %}
+{% if pode_avaliar or avaliacao_form.errors %}
+    <form method="post" action="{% url 'avaliar_chamado' chamado.pk %}">
+        {% csrf_token %}
+        {{ avaliacao_form.as_p }}
+        <button type="submit">Enviar avaliação</button>
+    </form>
+{% else %}
+    <p>A avaliação fica disponível após a conclusão do chamado.</p>
+{% endif %}
 {% endblock %}
