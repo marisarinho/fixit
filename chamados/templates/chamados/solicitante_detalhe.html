@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block titulo %}{{ chamado.titulo }} | FixIt{% endblock %}
+
+{% block conteudo %}
+<h1>{{ chamado.titulo }}</h1>
+<p><a href="{% url 'area_solicitante' %}">Voltar para meus chamados</a></p>
+<dl>
+    <dt>Local</dt>
+    <dd>{{ chamado.local }}</dd>
+    <dt>Descrição</dt>
+    <dd>{{ chamado.descricao }}</dd>
+    <dt>Urgência</dt>
+    <dd>{{ chamado.get_urgencia_display }}</dd>
+    <dt>Status</dt>
+    <dd>{{ chamado.get_status_display }}</dd>
+    {% if chamado.tecnico %}
+        <dt>Técnico responsável</dt>
+        <dd>{{ chamado.tecnico.get_username }}</dd>
+    {% endif %}
+    {% if chamado.solucao %}
+        <dt>Solução</dt>
+        <dd>{{ chamado.solucao }}</dd>
+    {% endif %}
+    {% if chamado.nota_avaliacao %}
+        <dt>Nota da avaliação</dt>
+        <dd>{{ chamado.nota_avaliacao }}/5</dd>
+    {% endif %}
+</dl>
+{% endblock %}
