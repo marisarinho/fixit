@@ -28,6 +28,15 @@ class SolicitanteFluxoTests(TestCase):
             status=Chamado.Status.ABERTO,
             solicitante=self.solicitante,
         )
+        self.chamado_em_andamento = Chamado.objects.create(
+            titulo="Ventilador com ruído",
+            local="Sala 202",
+            descricao="Barulho forte ao ligar.",
+            urgencia=Chamado.Urgencia.MEDIA,
+            status=Chamado.Status.EM_ANDAMENTO,
+            solicitante=self.solicitante,
+            tecnico=self.tecnico,
+        )
         self.chamado_concluido = Chamado.objects.create(
             titulo="Tomada solta",
             local="Laboratório 3",
@@ -37,6 +46,14 @@ class SolicitanteFluxoTests(TestCase):
             solicitante=self.solicitante,
             tecnico=self.tecnico,
             solucao="Espelho e suporte substituídos.",
+        )
+        self.chamado_cancelado = Chamado.objects.create(
+            titulo="Cadeira quebrada",
+            local="Auditório",
+            descricao="Encosto solto.",
+            urgencia=Chamado.Urgencia.BAIXA,
+            status=Chamado.Status.CANCELADO,
+            solicitante=self.solicitante,
         )
         self.chamado_outro = Chamado.objects.create(
             titulo="Porta emperrada",
@@ -59,16 +76,18 @@ class SolicitanteFluxoTests(TestCase):
                 self.assertRedirects(response, f"{reverse('login')}?next={rota}")
 
     def test_tecnico_e_usuario_sem_grupo_recebem_403_nas_rotas_do_solicitante(self):
-        rotas = (
+        rotas_get = (
             reverse("area_solicitante"),
             reverse("abrir_chamado"),
             reverse("detalhe_chamado_solicitante", args=[self.chamado_aberto.pk]),
         )
         for usuario in (self.tecnico, self.sem_grupo):
             self.client.force_login(usuario)
-            for rota in rotas:
+            for rota in rotas_get:
                 with self.subTest(usuario=usuario.username, rota=rota):
                     self.assertEqual(self.client.get(rota).status_code, 403)
+            cancelar_url = reverse("cancelar_chamado", args=[self.chamado_aberto.pk])
+            self.assertEqual(self.client.post(cancelar_url).status_code, 403)
 
     def test_solicitante_nao_acessa_area_do_tecnico(self):
         self.client.force_login(self.solicitante)
@@ -77,14 +96,16 @@ class SolicitanteFluxoTests(TestCase):
 
         self.assertEqual(response.status_code, 403)
 
-    def test_solicitante_nao_visualiza_chamado_de_outro_usuario(self):
+    def test_solicitante_nao_acessa_nem_cancela_chamado_de_outro_usuario(self):
         self.client.force_login(self.solicitante)
 
-        response = self.client.get(
+        detalhe = self.client.get(
             reverse("detalhe_chamado_solicitante", args=[self.chamado_outro.pk])
         )
+        cancelar = self.client.post(reverse("cancelar_chamado", args=[self.chamado_outro.pk]))
 
-        self.assertEqual(response.status_code, 404)
+        self.assertEqual(detalhe.status_code, 404)
+        self.assertEqual(cancelar.status_code, 404)
 
     def test_abrir_chamado_cria_registro_e_redireciona_para_detalhe(self):
         self.client.force_login(self.solicitante)
@@ -159,3 +180,42 @@ class SolicitanteFluxoTests(TestCase):
         self.assertContains(response, self.chamado_concluido.titulo)
         self.assertContains(response, self.chamado_concluido.solucao)
         self.assertContains(response, self.tecnico.username)
+
+    def test_cancelar_chamado_aberto_atualiza_status(self):
+        self.client.force_login(self.solicitante)
+
+        response = self.client.post(reverse("cancelar_chamado", args=[self.chamado_aberto.pk]))
+
+        self.assertRedirects(
+            response,
+            reverse("detalhe_chamado_solicitante", args=[self.chamado_aberto.pk]),
+        )
+        self.chamado_aberto.refresh_from_db()
+        self.assertEqual(self.chamado_aberto.status, Chamado.Status.CANCELADO)
+
+    def test_recusa_cancelar_chamado_que_nao_esta_aberto(self):
+        self.client.force_login(self.solicitante)
+        chamados = (
+            self.chamado_em_andamento,
+            self.chamado_concluido,
+            self.chamado_cancelado,
+        )
+        for chamado in chamados:
+            status_anterior = chamado.status
+            with self.subTest(status=status_anterior):
+                response = self.client.post(reverse("cancelar_chamado", args=[chamado.pk]))
+                self.assertEqual(response.status_code, 400)
+                self.assertContains(
+                    response,
+                    "Somente chamados abertos podem ser cancelados.",
+                    status_code=400,
+                )
+                chamado.refresh_from_db()
+                self.assertEqual(chamado.status, status_anterior)
+
+    def test_cancelar_chamado_exige_post(self):
+        self.client.force_login(self.solicitante)
+
+        response = self.client.get(reverse("cancelar_chamado", args=[self.chamado_aberto.pk]))
+
+        self.assertEqual(response.status_code, 405)

@@ -2,9 +2,10 @@ from functools import wraps
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 
 from .forms import ChamadoForm
 from .models import Chamado
@@ -25,6 +26,18 @@ def exigir_grupo(grupo):
         return wrapper
 
     return decorador
+
+
+def _renderizar_detalhe_solicitante(request, chamado, erro_cancelamento="", status=200):
+    return render(
+        request,
+        "chamados/solicitante_detalhe.html",
+        {
+            "chamado": chamado,
+            "erro_cancelamento": erro_cancelamento,
+        },
+        status=status,
+    )
 
 
 def health(request):
@@ -80,4 +93,21 @@ def abrir_chamado(request):
 @exigir_grupo(SOLICITANTE)
 def detalhe_chamado_solicitante(request, chamado_id):
     chamado = get_object_or_404(Chamado, pk=chamado_id, solicitante=request.user)
-    return render(request, "chamados/solicitante_detalhe.html", {"chamado": chamado})
+    return _renderizar_detalhe_solicitante(request, chamado)
+
+
+@exigir_grupo(SOLICITANTE)
+@require_POST
+def cancelar_chamado(request, chamado_id):
+    chamado = get_object_or_404(Chamado, pk=chamado_id, solicitante=request.user)
+    try:
+        chamado.cancelar()
+    except ValidationError as erro:
+        return _renderizar_detalhe_solicitante(
+            request,
+            chamado,
+            erro_cancelamento=" ".join(erro.messages),
+            status=400,
+        )
+    messages.success(request, "Chamado cancelado com sucesso.")
+    return redirect("detalhe_chamado_solicitante", chamado_id=chamado.pk)
