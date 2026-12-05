@@ -2,7 +2,7 @@ from django.contrib.auth.models import Group, User
 from django.test import TestCase
 from django.urls import reverse
 
-from chamados.models import Chamado
+from chamados.models import Chamado, HistoricoChamado
 
 
 class SolicitanteFluxoTests(TestCase):
@@ -81,13 +81,18 @@ class SolicitanteFluxoTests(TestCase):
             reverse("abrir_chamado"),
             reverse("detalhe_chamado_solicitante", args=[self.chamado_aberto.pk]),
         )
+        rotas_post = (
+            reverse("cancelar_chamado", args=[self.chamado_aberto.pk]),
+            reverse("comentar_chamado", args=[self.chamado_aberto.pk]),
+        )
         for usuario in (self.tecnico, self.sem_grupo):
             self.client.force_login(usuario)
             for rota in rotas_get:
                 with self.subTest(usuario=usuario.username, rota=rota):
                     self.assertEqual(self.client.get(rota).status_code, 403)
-            cancelar_url = reverse("cancelar_chamado", args=[self.chamado_aberto.pk])
-            self.assertEqual(self.client.post(cancelar_url).status_code, 403)
+            for rota in rotas_post:
+                with self.subTest(usuario=usuario.username, rota=rota):
+                    self.assertEqual(self.client.post(rota).status_code, 403)
 
     def test_solicitante_nao_acessa_area_do_tecnico(self):
         self.client.force_login(self.solicitante)
@@ -96,16 +101,21 @@ class SolicitanteFluxoTests(TestCase):
 
         self.assertEqual(response.status_code, 403)
 
-    def test_solicitante_nao_acessa_nem_cancela_chamado_de_outro_usuario(self):
+    def test_solicitante_nao_acessa_nem_altera_chamado_de_outro_usuario(self):
         self.client.force_login(self.solicitante)
 
         detalhe = self.client.get(
             reverse("detalhe_chamado_solicitante", args=[self.chamado_outro.pk])
         )
         cancelar = self.client.post(reverse("cancelar_chamado", args=[self.chamado_outro.pk]))
+        comentar = self.client.post(
+            reverse("comentar_chamado", args=[self.chamado_outro.pk]),
+            {"mensagem": "Tentativa"},
+        )
 
         self.assertEqual(detalhe.status_code, 404)
         self.assertEqual(cancelar.status_code, 404)
+        self.assertEqual(comentar.status_code, 404)
 
     def test_abrir_chamado_cria_registro_e_redireciona_para_detalhe(self):
         self.client.force_login(self.solicitante)
@@ -180,6 +190,7 @@ class SolicitanteFluxoTests(TestCase):
         self.assertContains(response, self.chamado_concluido.titulo)
         self.assertContains(response, self.chamado_concluido.solucao)
         self.assertContains(response, self.tecnico.username)
+        self.assertContains(response, "Comentários encerrados para este chamado.")
 
     def test_cancelar_chamado_aberto_atualiza_status(self):
         self.client.force_login(self.solicitante)
@@ -213,9 +224,68 @@ class SolicitanteFluxoTests(TestCase):
                 chamado.refresh_from_db()
                 self.assertEqual(chamado.status, status_anterior)
 
-    def test_cancelar_chamado_exige_post(self):
+    def test_comentar_chamado_aberto_ou_em_andamento_registra_historico(self):
         self.client.force_login(self.solicitante)
 
-        response = self.client.get(reverse("cancelar_chamado", args=[self.chamado_aberto.pk]))
+        for chamado, texto in (
+            (self.chamado_aberto, "Barulho aumentou hoje."),
+            (self.chamado_em_andamento, "Sala liberada após as 14h."),
+        ):
+            with self.subTest(status=chamado.status):
+                response = self.client.post(
+                    reverse("comentar_chamado", args=[chamado.pk]),
+                    {"mensagem": texto},
+                )
+                self.assertRedirects(
+                    response,
+                    reverse("detalhe_chamado_solicitante", args=[chamado.pk]),
+                )
+                detalhe = self.client.get(reverse("detalhe_chamado_solicitante", args=[chamado.pk]))
+                self.assertContains(detalhe, texto)
+                self.assertTrue(
+                    HistoricoChamado.objects.filter(
+                        chamado=chamado,
+                        autor=self.solicitante,
+                        mensagem=texto,
+                    ).exists()
+                )
 
-        self.assertEqual(response.status_code, 405)
+    def test_comentar_chamado_com_mensagem_em_branco_nao_registra(self):
+        self.client.force_login(self.solicitante)
+        total_antes = HistoricoChamado.objects.count()
+
+        response = self.client.post(
+            reverse("comentar_chamado", args=[self.chamado_aberto.pk]),
+            {"mensagem": "   "},
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(HistoricoChamado.objects.count(), total_antes)
+        self.assertTrue(response.context["comentario_form"].errors)
+
+    def test_recusa_1_bloqueia_comentario_em_chamado_concluido_ou_cancelado(self):
+        self.client.force_login(self.solicitante)
+        total_antes = HistoricoChamado.objects.count()
+
+        for chamado in (self.chamado_concluido, self.chamado_cancelado):
+            with self.subTest(status=chamado.status):
+                response = self.client.post(
+                    reverse("comentar_chamado", args=[chamado.pk]),
+                    {"mensagem": "Informação extra."},
+                )
+                self.assertEqual(response.status_code, 400)
+                self.assertContains(
+                    response,
+                    "Não é possível comentar um chamado concluído ou cancelado.",
+                    status_code=400,
+                )
+
+        self.assertEqual(HistoricoChamado.objects.count(), total_antes)
+
+    def test_acoes_do_solicitante_exigem_post(self):
+        self.client.force_login(self.solicitante)
+
+        for rota in ("cancelar_chamado", "comentar_chamado"):
+            with self.subTest(rota=rota):
+                response = self.client.get(reverse(rota, args=[self.chamado_aberto.pk]))
+                self.assertEqual(response.status_code, 405)

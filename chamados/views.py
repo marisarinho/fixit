@@ -7,7 +7,7 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from .forms import ChamadoForm
+from .forms import ChamadoForm, ComentarioForm
 from .models import Chamado
 
 SOLICITANTE = "Solicitante"
@@ -28,13 +28,26 @@ def exigir_grupo(grupo):
     return decorador
 
 
-def _renderizar_detalhe_solicitante(request, chamado, erro_cancelamento="", status=200):
+def _renderizar_detalhe_solicitante(
+    request,
+    chamado,
+    erro_cancelamento="",
+    comentario_form=None,
+    status=200,
+):
+    pode_comentar = chamado.status not in (
+        Chamado.Status.CONCLUIDO,
+        Chamado.Status.CANCELADO,
+    )
     return render(
         request,
         "chamados/solicitante_detalhe.html",
         {
             "chamado": chamado,
             "erro_cancelamento": erro_cancelamento,
+            "historico": chamado.historico.select_related("autor"),
+            "comentario_form": comentario_form or ComentarioForm(),
+            "pode_comentar": pode_comentar,
         },
         status=status,
     )
@@ -111,3 +124,25 @@ def cancelar_chamado(request, chamado_id):
         )
     messages.success(request, "Chamado cancelado com sucesso.")
     return redirect("detalhe_chamado_solicitante", chamado_id=chamado.pk)
+
+
+@exigir_grupo(SOLICITANTE)
+@require_POST
+def comentar_chamado(request, chamado_id):
+    chamado = get_object_or_404(Chamado, pk=chamado_id, solicitante=request.user)
+    form = ComentarioForm(request.POST)
+    if form.is_valid():
+        try:
+            chamado.adicionar_comentario(request.user, form.cleaned_data["mensagem"])
+        except ValidationError as erro:
+            for mensagem in erro.messages:
+                form.add_error(None, mensagem)
+        else:
+            messages.success(request, "Comentário registrado com sucesso.")
+            return redirect("detalhe_chamado_solicitante", chamado_id=chamado.pk)
+    return _renderizar_detalhe_solicitante(
+        request,
+        chamado,
+        comentario_form=form,
+        status=400,
+    )

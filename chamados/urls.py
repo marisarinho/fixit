@@ -19,6 +19,11 @@ urlpatterns = [
         views.cancelar_chamado,
         name="cancelar_chamado",
     ),
+    path(
+        "solicitante/chamados/<int:chamado_id>/comentar/",
+        views.comentar_chamado,
+        name="comentar_chamado",
+    ),
     path("tecnico/", views.area, {"grupo": views.TECNICO}, name="area_tecnico"),
     path("health/", views.health, name="health"),
 ]

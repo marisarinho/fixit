@@ -36,4 +36,23 @@
         <button type="submit">Cancelar chamado</button>
     </form>
 {% endif %}
+<h2>Histórico</h2>
+{% if historico %}
+    <ul>
+        {% for item in historico %}
+            <li>{{ item.autor.get_username }}: {{ item.mensagem }}</li>
+        {% endfor %}
+    </ul>
+{% else %}
+    <p>Nenhum registro no histórico.</p>
+{% endif %}
+{% if pode_comentar or comentario_form.errors %}
+    <form method="post" action="{% url 'comentar_chamado' chamado.pk %}">
+        {% csrf_token %}
+        {{ comentario_form.as_p }}
+        <button type="submit">Enviar comentário</button>
+    </form>
+{% else %}
+    <p>Comentários encerrados para este chamado.</p>
+{% endif %}
 {% endblock %}
