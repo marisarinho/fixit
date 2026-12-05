@@ -26,6 +26,13 @@
         </nav>
     </header>
     <main>
+        {% if messages %}
+            <ul class="mensagens">
+                {% for message in messages %}
+                    <li>{{ message }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
         {% block conteudo %}{% endblock %}
     </main>
 </body>

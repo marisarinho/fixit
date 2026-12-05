@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block titulo %}Solicitante | FixIt{% endblock %}
+
+{% block conteudo %}
+<h1>Solicitante</h1>
+<p><a href="{% url 'abrir_chamado' %}">Abrir chamado</a></p>
+<form method="get">
+    <label for="id_status">Filtrar por status</label>
+    <select id="id_status" name="status">
+        <option value="">Todos</option>
+        {% for valor, rotulo in status_opcoes %}
+            <option value="{{ valor }}"{% if status_selecionado == valor %} selected{% endif %}>{{ rotulo }}</option>
+        {% endfor %}
+    </select>
+    <button type="submit">Filtrar</button>
+</form>
+{% if chamados %}
+    <ul>
+        {% for chamado in chamados %}
+            <li>
+                <a href="{% url 'detalhe_chamado_solicitante' chamado.pk %}">{{ chamado.titulo }}</a>
+                — {{ chamado.local }}
+                — {{ chamado.get_urgencia_display }}
+                — {{ chamado.get_status_display }}
+            </li>
+        {% endfor %}
+    </ul>
+{% else %}
+    <p>Nenhum chamado encontrado.</p>
+{% endif %}
+{% endblock %}

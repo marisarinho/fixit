@@ -31,3 +31,9 @@ Resultado: ambiente montado e testado no navegador; a configuração lê `DJANGO
 Prompt (Codex): implementar login e logout nativos do Django, grupos Solicitante e Técnico, proteção por URL, template base e testes com cobertura acima de 95%.
 
 Resultado: foram implementadas as áreas protegidas, o menu por grupo e os testes de integração. A especificação está em `docs/autenticacao.md`.
+
+## 2026-12-05 — Mariana — fluxo do solicitante (Semana 2)
+
+Prompt (Antigravity): “veja gr. ela fez a parte dela. se ela tiver feito, faça minhha semana 2”
+
+Resultado: implementado o fluxo completo do solicitante (H1 a H5) em etapas incrementais, incluindo abertura, listagem com filtro por status, cancelamento de chamados abertos, comentários com bloqueio em encerrados (Recusa 1), avaliação de 1 a 5 com bloqueio antes da conclusão (Recusa 2) e testes de integração em `chamados/tests/integration/test_solicitante.py`.

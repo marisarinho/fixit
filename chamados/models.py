@@ -60,6 +60,13 @@ class Chamado(models.Model):
         if erros:
             raise ValidationError(erros)
 
+    def cancelar(self):
+        if self.status != self.Status.ABERTO:
+            raise ValidationError("Somente chamados abertos podem ser cancelados.")
+        self.status = self.Status.CANCELADO
+        self.full_clean()
+        self.save(update_fields=["status"])
+
     def adicionar_comentario(self, autor, mensagem):
         if self.status in (self.Status.CONCLUIDO, self.Status.CANCELADO):
             raise ValidationError("Não é possível comentar um chamado concluído ou cancelado.")

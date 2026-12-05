@@ -20,6 +20,23 @@ class RecusasChamadoTests(SimpleTestCase):
             solucao=solucao,
         )
 
+    def test_recusa_cancelamento_de_chamado_nao_aberto(self):
+        estados = (
+            (Chamado.Status.EM_ANDAMENTO, ""),
+            (Chamado.Status.CONCLUIDO, "Lâmpada substituída."),
+            (Chamado.Status.CANCELADO, ""),
+        )
+        for status, solucao in estados:
+            chamado = self.criar_chamado(status, solucao)
+            with (
+                self.subTest(status=status),
+                self.assertRaisesMessage(
+                    ValidationError,
+                    "Somente chamados abertos podem ser cancelados.",
+                ),
+            ):
+                chamado.cancelar()
+
     def test_recusa_comentario_em_chamado_concluido(self):
         chamado = self.criar_chamado(Chamado.Status.CONCLUIDO, "Lâmpada substituída.")
 
@@ -106,6 +123,12 @@ class OperacoesChamadoTests(TestCase):
             urgencia=Chamado.Urgencia.MEDIA,
             solicitante=self.solicitante,
         )
+
+    def test_cancela_chamado_aberto(self):
+        self.chamado.cancelar()
+        self.chamado.refresh_from_db()
+
+        self.assertEqual(self.chamado.status, Chamado.Status.CANCELADO)
 
     def test_adiciona_comentario_em_chamado_aberto(self):
         historico = self.chamado.adicionar_comentario(
