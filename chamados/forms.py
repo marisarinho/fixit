@@ -22,3 +22,11 @@ class AvaliacaoForm(forms.Form):
         min_value=1,
         max_value=5,
     )
+
+
+class SolucaoForm(forms.Form):
+    solucao = forms.CharField(
+        label="Solução aplicada",
+        required=False,
+        widget=forms.Textarea(attrs={"rows": 3, "required": True}),
+    )

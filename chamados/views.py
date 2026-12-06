@@ -3,11 +3,13 @@ from functools import wraps
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import transaction
+from django.db.models import Case, Value, When
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from .forms import AvaliacaoForm, ChamadoForm, ComentarioForm
+from .forms import AvaliacaoForm, ChamadoForm, ComentarioForm, SolucaoForm
 from .models import Chamado
 
 SOLICITANTE = "Solicitante"
@@ -63,13 +65,6 @@ def health(request):
 
 def inicio(request):
     return render(request, "chamados/inicio.html")
-
-
-@login_required
-def area(request, grupo):
-    if not request.user.groups.filter(name=grupo).exists():
-        raise PermissionDenied
-    return render(request, "chamados/area.html", {"grupo": grupo})
 
 
 @exigir_grupo(SOLICITANTE)
@@ -172,3 +167,97 @@ def avaliar_chamado(request, chamado_id):
         avaliacao_form=form,
         status=400,
     )
+
+
+@exigir_grupo(TECNICO)
+def fila_tecnico(request):
+    prioridade = Case(
+        When(urgencia=Chamado.Urgencia.ALTA, then=Value(0)),
+        When(urgencia=Chamado.Urgencia.MEDIA, then=Value(1)),
+        default=Value(2),
+    )
+    fila = Chamado.objects.filter(status=Chamado.Status.ABERTO).order_by(
+        prioridade, "criado_em", "pk"
+    )
+    return render(request, "chamados/tecnico_lista.html", {"chamados": fila, "fila": True})
+
+
+@exigir_grupo(TECNICO)
+def atendimentos_tecnico(request):
+    chamados = Chamado.objects.filter(tecnico=request.user)
+    return render(request, "chamados/tecnico_lista.html", {"chamados": chamados})
+
+
+@exigir_grupo(TECNICO)
+@require_POST
+def assumir_chamado(request, chamado_id):
+    assumiu = Chamado.objects.filter(
+        pk=chamado_id, status=Chamado.Status.ABERTO, tecnico__isnull=True
+    ).update(tecnico=request.user, status=Chamado.Status.EM_ANDAMENTO)
+    if not assumiu:
+        messages.error(request, "Este chamado não está mais disponível para assumir.")
+        return redirect("area_tecnico")
+    return redirect("detalhe_chamado_tecnico", chamado_id=chamado_id)
+
+
+def _renderizar_atendimento(request, chamado, comentario_form=None, solucao_form=None, status=200):
+    return render(
+        request,
+        "chamados/tecnico_detalhe.html",
+        {
+            "chamado": chamado,
+            "historico": chamado.historico.select_related("autor"),
+            "comentario_form": comentario_form or ComentarioForm(),
+            "solucao_form": solucao_form or SolucaoForm(),
+            "em_andamento": chamado.status == Chamado.Status.EM_ANDAMENTO,
+        },
+        status=status,
+    )
+
+
+@exigir_grupo(TECNICO)
+def detalhe_chamado_tecnico(request, chamado_id):
+    chamado = get_object_or_404(Chamado, pk=chamado_id, tecnico=request.user)
+    return _renderizar_atendimento(request, chamado)
+
+
+@exigir_grupo(TECNICO)
+@require_POST
+@transaction.atomic
+def atualizar_chamado_tecnico(request, chamado_id):
+    chamado = get_object_or_404(
+        Chamado.objects.select_for_update(),
+        pk=chamado_id,
+        tecnico=request.user,
+        status=Chamado.Status.EM_ANDAMENTO,
+    )
+    form = ComentarioForm(request.POST)
+    if form.is_valid():
+        chamado.adicionar_comentario(request.user, form.cleaned_data["mensagem"])
+        messages.success(request, "Atualização registrada com sucesso.")
+        return redirect("detalhe_chamado_tecnico", chamado_id=chamado_id)
+    return _renderizar_atendimento(request, chamado, comentario_form=form, status=400)
+
+
+@exigir_grupo(TECNICO)
+@require_POST
+@transaction.atomic
+def concluir_chamado_tecnico(request, chamado_id):
+    chamado = get_object_or_404(
+        Chamado.objects.select_for_update(),
+        pk=chamado_id,
+        tecnico=request.user,
+        status=Chamado.Status.EM_ANDAMENTO,
+    )
+    form = SolucaoForm(request.POST)
+    if not form.is_valid():
+        return _renderizar_atendimento(request, chamado, solucao_form=form, status=400)
+    try:
+        chamado.concluir(form.cleaned_data["solucao"])
+    except ValidationError as erro:
+        for mensagem in erro.messages:
+            form.add_error("solucao", mensagem)
+        chamado.refresh_from_db()
+        return _renderizar_atendimento(request, chamado, solucao_form=form, status=400)
+    messages.success(request, "Chamado concluído com sucesso.")
+    return redirect("detalhe_chamado_tecnico", chamado_id=chamado_id)

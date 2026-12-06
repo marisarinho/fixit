@@ -14,7 +14,8 @@
                     <a href="{% url 'area_solicitante' %}">Área do solicitante</a>
                 {% endif %}
                 {% if eh_tecnico %}
-                    <a href="{% url 'area_tecnico' %}">Área do técnico</a>
+                    <a href="{% url 'area_tecnico' %}">Fila do técnico</a>
+                    <a href="{% url 'atendimentos_tecnico' %}">Meus atendimentos</a>
                 {% endif %}
                 <form method="post" action="{% url 'logout' %}">
                     {% csrf_token %}

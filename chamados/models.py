@@ -65,7 +65,14 @@ class Chamado(models.Model):
             raise ValidationError("Somente chamados abertos podem ser cancelados.")
         self.status = self.Status.CANCELADO
         self.full_clean()
-        self.save(update_fields=["status"])
+        cancelou = (
+            type(self)
+            .objects.filter(pk=self.pk, status=self.Status.ABERTO)
+            .update(status=self.Status.CANCELADO)
+        )
+        if not cancelou:
+            self.refresh_from_db()
+            raise ValidationError("Somente chamados abertos podem ser cancelados.")
 
     def adicionar_comentario(self, autor, mensagem):
         if self.status in (self.Status.CONCLUIDO, self.Status.CANCELADO):
