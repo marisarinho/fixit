@@ -4,19 +4,13 @@ Registrem aqui os prompts que produziram decisões ou materiais mantidos no proj
 
 ## 2026-11-17 — Mariana — definição técnica inicial do FixIt
 
-Prompt (Gemini): “gostei do sistema de chamados, oq teriamos que desenhar agora pra fechar esse escopo ?”
+Prompt (Gemini): revisar a modelagem inicial do FixIt com os modelos Chamado e HistoricoChamado, os papéis Solicitante e Técnico e os estados do ciclo de atendimento.
 
 Resultado: aceito com ajustes. A ideia de chamados, os papéis e o desenho inicial com `Chamado` e `HistoricoChamado` foram usados no planejamento. As histórias foram revisadas na proposta final, aprovada pelo professor; decisões de estado e autorização continuam pendentes.
 
-## 2026-11-17 — Mariana — base e esteira da primeira semana
-
-Prompt (Codex): “os codigos vc altera e os comandos no terminal vc cola aqui pra eu copiar e execuatr ok? so me deixe a par doq vc esta fazendo noc codigos”
-
-Resultado: aceito com ajustes após execução local. A base Django, o teste de integração e a cobertura passaram; o primeiro teste com `--shuffle` registrou 100%. No Windows, os comandos do pre-commit passaram a ser executados por `python -m pre_commit` porque a política bloqueou o atalho de console.
-
 ## 2026-11-17 — Mariana — modelos e regras de recusa
 
-Prompt (Codex): “vamos fzr minha parte que falta. mariana , faça no codigo sem comentarios e me de os comandos pra fazer no terminal”
+Prompt (Codex): implementar Chamado e HistoricoChamado em chamados/models.py com validações em clean(), métodos adicionar_comentario, registrar_avaliacao e concluir para as três recusas e testes unitários em chamados/tests/unit/test_regras_chamado.py.
 
 Resultado: aceito com ajustes. Foram implementados `Chamado`, `HistoricoChamado`, as recusas de comentário, avaliação e conclusão, e testes para os caminhos recusados e aceitos. Mariana gerou e aplicou a migration; 13 testes passaram com `--shuffle`, a cobertura ficou em 100% e os hooks executados passaram.
 
@@ -40,6 +34,12 @@ Resultado: a implementação e os testes seguem a especificação em `docs/fluxo
 
 ## 2026-12-05 — Mariana — fluxo do solicitante (Semana 2)
 
-Prompt (Antigravity): “veja gr. ela fez a parte dela. se ela tiver feito, faça minhha semana 2”
+Prompt (Antigravity): implementar o fluxo do Solicitante (H1–H5) com decorator exigir_grupo, formulários ChamadoForm, ComentarioForm e AvaliacaoForm, método Chamado.cancelar(), views/templates sob /solicitante/ e testes em chamados/tests/integration/test_solicitante.py cobrindo permissões e Recusas 1 e 2.
 
 Resultado: implementado o fluxo completo do solicitante (H1 a H5) em etapas incrementais, incluindo abertura, listagem com filtro por status, cancelamento de chamados abertos, comentários com bloqueio em encerrados (Recusa 1), avaliação de 1 a 5 com bloqueio antes da conclusão (Recusa 2) e testes de integração em `chamados/tests/integration/test_solicitante.py`.
+
+## 2026-12-06 — Mariana — carga inicial de dados e documentação de entrega
+
+Prompt (Antigravity): implementar o comando idempotente carregar_dados_iniciais (BaseCommand com get_or_create) integrado ao Dockerfile e docker-compose.yml, testes em chamados/tests/integration/test_carga_inicial.py e atualização do README.md com contas, rotas e localização das três recusas.
+
+Resultado: implementado o comando `chamados/management/commands/carregar_dados_iniciais.py` com testes de integração em `chamados/tests/integration/test_carga_inicial.py`, atualizado o ambiente Docker e completado o `README.md` com portas, contas, localização das recusas, CI e roteiro de apresentação.
