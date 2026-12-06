@@ -1,27 +1,81 @@
 # FixIt — Controle de Chamados de Manutenção Interna
 
-Sistema web para colaboradores registrarem pedidos de manutenção e técnicos acompanharem e resolverem esses chamados.
+Sistema web em Django para colaboradores (**Solicitante**) registrarem e acompanharem pedidos de manutenção interna e para a equipe de manutenção (**Técnico**) atender, registrar atualizações, concluir chamados e acompanhar indicadores por status e urgência.
 
-## Estado atual
+## Requisitos e execução
 
-O repositório já tem a base Django, a esteira inicial e os modelos de domínio com métodos para as três recusas. As telas, autenticação e carga de dados ainda serão implementadas.
+### Opção 1 — Docker Compose (recomendada)
 
-## Requisitos locais
+Suba a aplicação com migrações e carga inicial automáticas:
 
-- Python 3.12 ou superior, gerenciado pelo `uv`.
-- `uv` instalado.
+```powershell
+docker compose up --build
+```
 
-## Preparar e executar
+- Porta exposta: `127.0.0.1:8000` (`http://127.0.0.1:8000`).
+- Variáveis de ambiente opcionais em `.env` (consulte `.env.example`):
+  - `DJANGO_SECRET_KEY`: chave secreta do Django em desenvolvimento.
+  - `FIXIT_DEMO_PASSWORD`: senha padrão criada para as contas de demonstração (`fixit1234` por padrão).
+
+### Opção 2 — Execução local com `uv`
+
+Requisitos: Python 3.12+ e `uv` instalados.
 
 ```powershell
 uv sync --locked
 uv run python manage.py migrate
+uv run python manage.py carregar_dados_iniciais
 uv run python manage.py runserver
 ```
 
-A verificação inicial do Django fica em `http://127.0.0.1:8000/health/`.
+## Portas e rotas principais
 
-## Testes e cobertura
+- Aplicação web: `http://127.0.0.1:8000/`
+- Verificação de saúde: `http://127.0.0.1:8000/health/`
+- Login / Logout: `http://127.0.0.1:8000/entrar/` e `/sair/`
+- Área do Solicitante: `http://127.0.0.1:8000/solicitante/`
+- Abrir chamado: `http://127.0.0.1:8000/solicitante/novo/`
+- Área do Técnico: `http://127.0.0.1:8000/tecnico/`
+- Admin Django: `http://127.0.0.1:8000/admin/`
+
+## Contas de teste e dados iniciais
+
+O comando idempotente `uv run python manage.py carregar_dados_iniciais` (executado automaticamente no `docker compose up`) cria os grupos `Solicitante` e `Técnico`, 3 contas prontas e 6 chamados de demonstração.
+
+| Usuário | Grupo | Senha padrão | Finalidade na demonstração |
+| --- | --- | --- | --- |
+| `solicitante` | `Solicitante` | `fixit1234` | Abrir, listar/filtrar, cancelar, comentar e avaliar chamados (H1–H5) |
+| `solicitante2` | `Solicitante` | `fixit1234` | Comprovar isolamento de chamados entre solicitantes |
+| `tecnico` | `Técnico` | `fixit1234` | Fila por urgência, assumir, atualizar, concluir e dashboard (H6–H10) |
+
+### Chamados pré-carregados
+
+| Título | Solicitante | Urgência | Status inicial | Uso ao vivo |
+| --- | --- | --- | --- | --- |
+| `Vazamento na torneira do refeitório` | `solicitante` | Alta | Aberto | Cancelamento (H3) ou prioridade máxima na fila do Técnico (H6–H7) |
+| `Projetor sem sinal HDMI` | `solicitante` | Média | Aberto | Assumir pelo Técnico e iniciar atendimento |
+| `Dobradiça da porta rangendo` | `solicitante2` | Baixa | Aberto | Testar isolamento entre solicitantes (404 para `solicitante`) |
+| `Ar-condicionado sem gelar` | `solicitante` | Alta | Em andamento | Registrar comentário/atualização (H4/H8) e testar **Recusa 2** e **Recusa 3** |
+| `Lâmpada queimada no corredor` | `solicitante` | Média | Concluído | Avaliar de 1 a 5 (H5) e testar **Recusa 1** |
+| `Troca de pilha do relógio de parede` | `solicitante` | Baixa | Cancelado | Filtrar por status (H2) e testar **Recusa 1** e **Recusa 2** |
+
+## Onde cada recusa obrigatória está no código
+
+| Regra de recusa | Domínio (`chamados/models.py`) | Camada web (`chamados/`) | Testes | Demonstração ao vivo |
+| --- | --- | --- | --- | --- |
+| **Recusa 1:** bloquear comentários em chamado `Concluído` ou `Cancelado` | `Chamado.adicionar_comentario` | `views.comentar_chamado` e `templates/chamados/solicitante_detalhe.html` | `chamados/tests/unit/test_regras_chamado.py` e `chamados/tests/integration/test_solicitante.py` | Tentar comentar no chamado `Lâmpada queimada no corredor` ou `Troca de pilha do relógio de parede` |
+| **Recusa 2:** bloquear avaliação fora do status `Concluído` | `Chamado.registrar_avaliacao` e `Chamado.clean` | `views.avaliar_chamado` e `templates/chamados/solicitante_detalhe.html` | `chamados/tests/unit/test_regras_chamado.py` e `chamados/tests/integration/test_solicitante.py` | Tentar enviar nota para `Ar-condicionado sem gelar` antes da conclusão |
+| **Recusa 3:** bloquear conclusão com solução vazia ou em branco | `Chamado.concluir` e `Chamado.clean` | `chamados/views.py`, `chamados/forms.py` e `templates/chamados/tecnico_detalhe.html` | `chamados/tests/unit/test_regras_chamado.py` e `chamados/tests/integration/test_tecnico.py` | Logado como `tecnico`, tentar concluir `Ar-condicionado sem gelar` com a solução em branco |
+
+## As 5 histórias da apresentação ao vivo
+
+1. **H1 — Abrir chamado (`Solicitante`):** entrar como `solicitante`, acessar `/solicitante/novo/` e registrar um novo chamado com título, local, descrição e urgência.
+2. **H4 + Recusa 1 — Comentários e bloqueio em encerrados (`Solicitante`):** comentar em `Ar-condicionado sem gelar` (aceito) e demonstrar o bloqueio de comentário em `Lâmpada queimada no corredor` (Concluído).
+3. **H5 + Recusa 2 — Avaliação de atendimento (`Solicitante`):** tentar avaliar chamado não concluído (Recusa 2) e registrar nota de 1 a 5 em `Lâmpada queimada no corredor`.
+4. **H6 e H7 — Fila por urgência e assumir chamado (`Técnico`):** entrar como `tecnico`, visualizar a fila ordenada por urgência (Alta antes de Média e Baixa) e assumir um chamado aberto.
+5. **H9 + Recusa 3 e H10 — Concluir com solução obrigatória e Dashboard (`Técnico`):** tentar concluir sem solução (Recusa 3), concluir preenchendo a solução aplicada e conferir os totais atualizados no dashboard por status e urgência.
+
+## Testes, cobertura e esteira de CI
 
 ```powershell
 uv run python manage.py test --shuffle
@@ -29,27 +83,22 @@ uv run python -m coverage run manage.py test --shuffle
 uv run python -m coverage report
 ```
 
-A cobertura mínima está configurada como 95% em `pyproject.toml`.
+- A cobertura mínima está configurada com `branch = true` e `fail_under = 95` em `pyproject.toml`.
+- Hooks locais (`.pre-commit-config.yaml`): `ruff-check`, `ruff-format`, `pip-audit`, `conventional-pre-commit`, `manage.py check`, `manage.py makemigrations --check` e `coverage`.
+- **Esteira no GitHub Actions (`.github/workflows/ci.yml`):** executada em todo `push` e `pull_request` na job `qualidade` (`ubuntu-latest`), instalando dependências travadas (`uv sync --locked`), rodando `pre-commit run --all-files`, validando testes com `--shuffle` + limite de 95% de cobertura e verificando todas as mensagens de commit com `conventional-pre-commit` via `git rev-list`.
+- Todas as integrantes assinam seus commits com chave SSH (`Verified` no GitHub).
 
-## Hooks locais
-
-Atualize as revisões dos hooks e instale-os na máquina:
+### Hooks locais no Windows
 
 ```powershell
-uv run python -m pre_commit autoupdate
 uv run python -m pre_commit install --install-hooks
 uv run python -m pre_commit run --all-files
 ```
 
-Cada integrante deve configurar a assinatura SSH e instalar os hooks na própria máquina. A assinatura fica ativa pelo Git global; confirme o selo `Verified` no GitHub depois do primeiro push assinado.
+## Links e rastreabilidade de IA
 
-## Planejamento e uso de IA
-
-- Escopo e decisões iniciais: `docs/planejamento-inicial.md`.
-- Prompts que produziram material mantido: `PROMPTS.md`.
-- Instruções de IA para este repositório: `AGENTS.md`.
-- Repositório público: [FixIt no GitHub](https://github.com/marisarinho/fixit). Inserir o link compartilhável do Google Docs aprovado antes da entrega.
-
-## Ainda previsto para a entrega
-
-Docker Compose, login e grupos, as telas das dez histórias de usuário, dados iniciais, testes de integração completos, credenciais de demonstração e histórico de commits de ambas as integrantes serão adicionados ao longo do projeto.
+- Repositório público: [FixIt no GitHub](https://github.com/marisarinho/fixit)
+- Proposta aprovada (Google Docs): _inserir o link compartilhável do Google Docs aprovado antes da entrega final_
+- Instruções para assistentes de IA: `AGENTS.md`
+- Registro de prompts mantidos: `PROMPTS.md`
+- Documentação técnica em `docs/`: `docs/planejamento-inicial.md`, `docs/autenticacao.md` e `docs/fluxo-tecnico.md`
