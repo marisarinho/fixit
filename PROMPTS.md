@@ -32,6 +32,12 @@ Prompt (Codex): implementar login e logout nativos do Django, grupos Solicitante
 
 Resultado: foram implementadas as áreas protegidas, o menu por grupo e os testes de integração. A especificação está em `docs/autenticacao.md`.
 
+## Fluxo do Técnico — Semana 2
+
+Prompt (Codex): implementar as histórias H6 a H10 reaproveitando os modelos, as regras e a proteção por grupo. Verificar a Recusa 3, as permissões e a cobertura com o executor do Django.
+
+Resultado: a implementação e os testes seguem a especificação em `docs/fluxo-tecnico.md`.
+
 ## 2026-12-05 — Mariana — fluxo do solicitante (Semana 2)
 
 Prompt (Antigravity): “veja gr. ela fez a parte dela. se ela tiver feito, faça minhha semana 2”

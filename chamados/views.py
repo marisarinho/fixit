@@ -4,7 +4,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
-from django.db.models import Case, Value, When
+from django.db.models import Case, Count, Value, When
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
@@ -261,3 +261,23 @@ def concluir_chamado_tecnico(request, chamado_id):
         return _renderizar_atendimento(request, chamado, solucao_form=form, status=400)
     messages.success(request, "Chamado concluído com sucesso.")
     return redirect("detalhe_chamado_tecnico", chamado_id=chamado_id)
+
+
+@exigir_grupo(TECNICO)
+def dashboard_tecnico(request):
+    por_status = dict(Chamado.objects.order_by().values_list("status").annotate(total=Count("pk")))
+    por_urgencia = dict(
+        Chamado.objects.order_by().values_list("urgencia").annotate(total=Count("pk"))
+    )
+    return render(
+        request,
+        "chamados/tecnico_dashboard.html",
+        {
+            "contagens_status": [
+                (rotulo, por_status.get(valor, 0)) for valor, rotulo in Chamado.Status.choices
+            ],
+            "contagens_urgencia": [
+                (rotulo, por_urgencia.get(valor, 0)) for valor, rotulo in Chamado.Urgencia.choices
+            ],
+        },
+    )

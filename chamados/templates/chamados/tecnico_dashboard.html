@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block titulo %}Dashboard do técnico | FixIt{% endblock %}
+
+{% block conteudo %}
+<h1>Dashboard do técnico</h1>
+<h2>Chamados por status</h2>
+<dl>
+    {% for status, total in contagens_status %}
+        <dt>{{ status }}</dt>
+        <dd>{{ total }}</dd>
+    {% endfor %}
+</dl>
+<h2>Chamados por urgência</h2>
+<dl>
+    {% for urgencia, total in contagens_urgencia %}
+        <dt>{{ urgencia }}</dt>
+        <dd>{{ total }}</dd>
+    {% endfor %}
+</dl>
+{% endblock %}

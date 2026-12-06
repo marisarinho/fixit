@@ -54,6 +54,7 @@ class FluxoTecnicoTests(TestCase):
         rotas = [
             ("get", reverse("area_tecnico")),
             ("get", reverse("atendimentos_tecnico")),
+            ("get", reverse("dashboard_tecnico")),
             ("get", self.rota("detalhe_chamado_tecnico")),
             ("post", self.rota("assumir_chamado", self.alta)),
             ("post", self.rota("atualizar_chamado_tecnico")),
@@ -166,3 +167,17 @@ class FluxoTecnicoTests(TestCase):
 
         self.assertEqual(resposta.status_code, 400)
         self.assertTrue(resposta.context["solucao_form"].errors)
+
+    def test_dashboard_conta_chamados_por_status_e_urgencia(self):
+        self.criar_chamado("Cancelado", Chamado.Urgencia.BAIXA, status=Chamado.Status.CANCELADO)
+
+        resposta = self.client.get(reverse("dashboard_tecnico"))
+
+        self.assertContains(resposta, "Dashboard do técnico")
+        self.assertEqual(
+            dict(resposta.context["contagens_status"]),
+            {"Aberto": 3, "Em andamento": 1, "Concluído": 0, "Cancelado": 1},
+        )
+        self.assertEqual(
+            dict(resposta.context["contagens_urgencia"]), {"Alta": 2, "Média": 1, "Baixa": 2}
+        )

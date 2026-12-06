@@ -31,6 +31,7 @@ urlpatterns = [
     ),
     path("tecnico/", views.fila_tecnico, name="area_tecnico"),
     path("tecnico/atendimentos/", views.atendimentos_tecnico, name="atendimentos_tecnico"),
+    path("tecnico/dashboard/", views.dashboard_tecnico, name="dashboard_tecnico"),
     path(
         "tecnico/chamados/<int:chamado_id>/assumir/", views.assumir_chamado, name="assumir_chamado"
     ),
