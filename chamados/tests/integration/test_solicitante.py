@@ -82,18 +82,26 @@ class SolicitanteFluxoTests(TestCase):
             reverse("detalhe_chamado_solicitante", args=[self.chamado_aberto.pk]),
         )
         rotas_post = (
-            reverse("cancelar_chamado", args=[self.chamado_aberto.pk]),
-            reverse("comentar_chamado", args=[self.chamado_aberto.pk]),
-            reverse("avaliar_chamado", args=[self.chamado_concluido.pk]),
+            (reverse("cancelar_chamado", args=[self.chamado_aberto.pk]), {}),
+            (
+                reverse("comentar_chamado", args=[self.chamado_aberto.pk]),
+                {"mensagem": "Tentativa sem autorização"},
+            ),
+            (reverse("avaliar_chamado", args=[self.chamado_concluido.pk]), {"nota": 5}),
         )
         for usuario in (self.tecnico, self.sem_grupo):
             self.client.force_login(usuario)
             for rota in rotas_get:
                 with self.subTest(usuario=usuario.username, rota=rota):
                     self.assertEqual(self.client.get(rota).status_code, 403)
-            for rota in rotas_post:
+            for rota, dados in rotas_post:
                 with self.subTest(usuario=usuario.username, rota=rota):
-                    self.assertEqual(self.client.post(rota).status_code, 403)
+                    self.assertEqual(self.client.post(rota, dados).status_code, 403)
+            self.chamado_aberto.refresh_from_db()
+            self.chamado_concluido.refresh_from_db()
+            self.assertEqual(self.chamado_aberto.status, Chamado.Status.ABERTO)
+            self.assertFalse(self.chamado_aberto.historico.exists())
+            self.assertIsNone(self.chamado_concluido.nota_avaliacao)
 
     def test_solicitante_nao_acessa_area_do_tecnico(self):
         self.client.force_login(self.solicitante)
@@ -104,6 +112,8 @@ class SolicitanteFluxoTests(TestCase):
 
     def test_solicitante_nao_acessa_nem_altera_chamado_de_outro_usuario(self):
         self.client.force_login(self.solicitante)
+        self.chamado_concluido.solicitante = self.outro_solicitante
+        self.chamado_concluido.save(update_fields=["solicitante"])
 
         detalhe = self.client.get(
             reverse("detalhe_chamado_solicitante", args=[self.chamado_outro.pk])
@@ -114,7 +124,7 @@ class SolicitanteFluxoTests(TestCase):
             {"mensagem": "Tentativa"},
         )
         avaliar = self.client.post(
-            reverse("avaliar_chamado", args=[self.chamado_outro.pk]),
+            reverse("avaliar_chamado", args=[self.chamado_concluido.pk]),
             {"nota": 5},
         )
 
@@ -122,6 +132,11 @@ class SolicitanteFluxoTests(TestCase):
         self.assertEqual(cancelar.status_code, 404)
         self.assertEqual(comentar.status_code, 404)
         self.assertEqual(avaliar.status_code, 404)
+        self.chamado_outro.refresh_from_db()
+        self.chamado_concluido.refresh_from_db()
+        self.assertEqual(self.chamado_outro.status, Chamado.Status.ABERTO)
+        self.assertFalse(self.chamado_outro.historico.exists())
+        self.assertIsNone(self.chamado_concluido.nota_avaliacao)
 
     def test_abrir_chamado_cria_registro_e_redireciona_para_detalhe(self):
         self.client.force_login(self.solicitante)

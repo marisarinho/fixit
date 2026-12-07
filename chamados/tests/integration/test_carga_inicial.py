@@ -1,4 +1,6 @@
 from io import StringIO
+from os import environ
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
@@ -11,7 +13,9 @@ class CargaInicialTests(TestCase):
     def test_carregar_dados_iniciais_cria_contas_e_cenarios_das_recusas(self):
         saida = StringIO()
 
-        call_command("carregar_dados_iniciais", stdout=saida)
+        with patch.dict(environ):
+            environ.pop("FIXIT_DEMO_PASSWORD", None)
+            call_command("carregar_dados_iniciais", stdout=saida)
 
         self.assertIn("Dados iniciais do FixIt prontos.", saida.getvalue())
 

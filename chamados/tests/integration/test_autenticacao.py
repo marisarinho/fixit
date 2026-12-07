@@ -81,9 +81,11 @@ class AutenticacaoTests(TestCase):
 
     def test_menu_reflete_sessao_e_grupos(self):
         inicio = reverse("inicio")
+        link_login = f'href="{reverse("login")}"'
+        acao_logout = f'action="{reverse("logout")}"'
         response = self.client.get(inicio)
-        self.assertContains(response, 'href="/entrar/"')
-        self.assertNotContains(response, 'action="/sair/"')
+        self.assertContains(response, link_login)
+        self.assertNotContains(response, acao_logout)
 
         for usuario, permitida, bloqueada in (
             (self.solicitante, "area_solicitante", "area_tecnico"),
@@ -94,5 +96,5 @@ class AutenticacaoTests(TestCase):
                 response = self.client.get(inicio)
                 self.assertContains(response, f'href="{reverse(permitida)}"')
                 self.assertNotContains(response, f'href="{reverse(bloqueada)}"')
-                self.assertContains(response, 'action="/sair/"')
-                self.assertNotContains(response, 'href="/entrar/"')
+                self.assertContains(response, acao_logout)
+                self.assertNotContains(response, link_login)
