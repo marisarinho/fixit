@@ -83,6 +83,17 @@ O comando idempotente `uv run python manage.py carregar_dados_iniciais` (executa
 
 Os testes de integração também verificam as três recusas diretamente no servidor, incluindo que uma tentativa recusada deixa os dados intactos.
 
+As ações usam POST nas rotas abaixo. Substitua `<id>` pelo identificador do chamado.
+
+| Recusa | View | Rota |
+| --- | --- | --- |
+| 1 | `views.comentar_chamado` | `/solicitante/chamados/<id>/comentar/` |
+| 1, na área técnica | `views.atualizar_chamado_tecnico` | `/tecnico/chamados/<id>/atualizar/` |
+| 2 | `views.avaliar_chamado` | `/solicitante/chamados/<id>/avaliar/` |
+| 3 | `views.concluir_chamado_tecnico` | `/tecnico/chamados/<id>/concluir/` |
+
+Para ver a mensagem do servidor na Recusa 3, digite apenas espaços na solução. O navegador bloqueia o envio com o campo completamente vazio.
+
 ## Testes, cobertura e esteira de CI
 
 ```powershell
@@ -93,7 +104,9 @@ uv run python -m coverage report
 
 - A cobertura mínima está configurada com `branch = true` e `fail_under = 95` em `pyproject.toml`.
 - Cobertura medida na auditoria de 7 de dezembro de 2026: **100% de linhas e ramificações no app `chamados`**.
+- Para executar a suíte na ordem padrão, use `uv run python manage.py test`. Com `--shuffle`, o Django embaralha a ordem e informa a seed para reproduzir a execução.
 - Hooks locais (`.pre-commit-config.yaml`): `ruff-check`, `ruff-format`, `pip-audit`, `conventional-pre-commit`, `manage.py check`, `manage.py makemigrations --check` e `coverage`.
+- O hook `pip-audit` recebe `.` para auditar as dependências do projeto declaradas em `pyproject.toml`. A instalação reproduzível continua sendo feita pelo `uv` com `uv.lock`. A auditoria consulta fontes externas de vulnerabilidades.
 - **Esteira no GitHub Actions (`.github/workflows/ci.yml`):** executada em todo `push` e `pull_request` na job `qualidade` (`ubuntu-latest`), instalando dependências travadas (`uv sync --locked`), rodando `pre-commit run --all-files`, validando testes com `--shuffle` + limite de 95% de cobertura e verificando todas as mensagens de commit com `conventional-pre-commit` via `git rev-list`.
 - Todas as integrantes assinam seus commits com chave SSH (`Verified` no GitHub).
 
