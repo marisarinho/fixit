@@ -24,19 +24,19 @@ Resultado: aceito com ajustes. Foram implementados `Chamado`, `HistoricoChamado`
 
 Prompt (Codex): orientação passo a passo para montar os arquivos do Docker e testar a rota de saúde.
 
-Resultado: ambiente montado e testado no navegador; a configuração lê `DJANGO_SECRET_KEY` do ambiente.
+Resultado: aceito com ajustes — corrigidos os nomes e o conteúdo dos arquivos de ambiente; o Docker foi testado no navegador.
 
 ## 2026-11-23 — Maria Clara — autenticação e áreas por grupo
 
 Prompt (Codex): implementar login e logout nativos do Django, grupos Solicitante e Técnico, proteção por URL, template base e testes com cobertura acima de 95%.
 
-Resultado: foram implementadas as áreas protegidas, o menu por grupo e os testes de integração. A especificação está em `docs/autenticacao.md`.
+Resultado: aceito como veio — foram mantidos o login e logout nativos, a proteção por grupo, o template base e os testes. A especificação está em `docs/autenticacao.md`.
 
-## 2026-12-06 — Maria Clara — fluxo do Técnico (Semana 2)
+## 2026-12-06 — Maria Clara — fluxo do técnico (Semana 2)
 
 Prompt (Codex): implementar as histórias H6 a H10 reaproveitando os modelos, as regras e a proteção por grupo. Verificar a Recusa 3, as permissões e a cobertura com o executor do Django.
 
-Resultado: a implementação e os testes seguem a especificação em `docs/fluxo-tecnico.md`.
+Resultado: aceito com ajustes — o fluxo reutilizou o histórico e as recusas do modelo e reforçou a transição de cancelamento para preservar atribuições simultâneas. A especificação está em `docs/fluxo-tecnico.md`.
 
 ## 2026-12-05 — Mariana — fluxo do solicitante (Semana 2)
 
