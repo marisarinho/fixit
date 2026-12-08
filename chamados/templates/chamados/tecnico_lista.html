@@ -9,7 +9,7 @@
 {% else %}
     <h1>Meus atendimentos</h1>
 {% endif %}
-<ul>
+<ul class="chamados">
     {% for chamado in chamados %}
         <li>
             {% if fila %}
@@ -18,7 +18,8 @@
             {% else %}
                 <a href="{% url 'detalhe_chamado_tecnico' chamado.pk %}">{{ chamado.titulo }}</a>
             {% endif %}
-            <span>{{ chamado.get_urgencia_display }} · {{ chamado.get_status_display }}</span>
+            <span class="selo urgencia-{{ chamado.urgencia }}">{{ chamado.get_urgencia_display }}</span>
+            <span class="selo status-{{ chamado.status }}">{{ chamado.get_status_display }}</span>
             {% if fila and not chamado.tecnico_id %}
                 <form method="post" action="{% url 'assumir_chamado' chamado.pk %}">
                     {% csrf_token %}

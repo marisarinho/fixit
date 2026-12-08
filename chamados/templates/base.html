@@ -1,13 +1,14 @@
-<!doctype html>
+{% load static %}<!doctype html>
 <html lang="pt-BR">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block titulo %}FixIt{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'chamados/style.css' %}">
 </head>
 <body>
-    <header>
-        <a href="{% url 'inicio' %}">FixIt</a>
+    <header class="cabecalho">
+        <a class="marca" href="{% url 'inicio' %}">FixIt</a>
         <nav aria-label="Menu principal">
             {% if user.is_authenticated %}
                 {% if eh_solicitante %}
@@ -31,7 +32,7 @@
         {% if messages %}
             <ul class="mensagens">
                 {% for message in messages %}
-                    <li>{{ message }}</li>
+                    <li class="{{ message.tags }}">{{ message }}</li>
                 {% endfor %}
             </ul>
         {% endif %}

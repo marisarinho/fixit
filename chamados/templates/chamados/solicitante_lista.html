@@ -4,8 +4,8 @@
 
 {% block conteudo %}
 <h1>Solicitante</h1>
-<p><a href="{% url 'abrir_chamado' %}">Abrir chamado</a></p>
-<form method="get">
+<p><a class="botao" href="{% url 'abrir_chamado' %}">Abrir chamado</a></p>
+<form class="filtro" method="get">
     <label for="id_status">Filtrar por status</label>
     <select id="id_status" name="status">
         <option value="">Todos</option>
@@ -16,13 +16,13 @@
     <button type="submit">Filtrar</button>
 </form>
 {% if chamados %}
-    <ul>
+    <ul class="chamados">
         {% for chamado in chamados %}
             <li>
                 <a href="{% url 'detalhe_chamado_solicitante' chamado.pk %}">{{ chamado.titulo }}</a>
-                — {{ chamado.local }}
-                — {{ chamado.get_urgencia_display }}
-                — {{ chamado.get_status_display }}
+                <p>{{ chamado.local }}</p>
+                <span class="selo urgencia-{{ chamado.urgencia }}">{{ chamado.get_urgencia_display }}</span>
+                <span class="selo status-{{ chamado.status }}">{{ chamado.get_status_display }}</span>
             </li>
         {% endfor %}
     </ul>

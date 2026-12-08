@@ -5,17 +5,21 @@
 {% block conteudo %}
 <h1>Dashboard do técnico</h1>
 <h2>Chamados por status</h2>
-<dl>
+<dl class="indicadores">
     {% for status, total in contagens_status %}
-        <dt>{{ status }}</dt>
-        <dd>{{ total }}</dd>
+        <div>
+            <dt>{{ status }}</dt>
+            <dd>{{ total }}</dd>
+        </div>
     {% endfor %}
 </dl>
 <h2>Chamados por urgência</h2>
-<dl>
+<dl class="indicadores">
     {% for urgencia, total in contagens_urgencia %}
-        <dt>{{ urgencia }}</dt>
-        <dd>{{ total }}</dd>
+        <div>
+            <dt>{{ urgencia }}</dt>
+            <dd>{{ total }}</dd>
+        </div>
     {% endfor %}
 </dl>
 {% endblock %}

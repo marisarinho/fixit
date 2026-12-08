@@ -56,6 +56,12 @@ Prompt (Codex): comparar o repositório com os requisitos finais de RAD, corrigi
 
 Resultado: correções registradas na branch de auditoria, pendentes de revisão pela dupla.
 
+## 2026-12-08 — Maria Clara — fechamento da entrega
+
+Prompt (Codex): revisar documentação e artefatos de IA, estilizar os templates com CSS próprio e validar a versão de entrega em um clone limpo.
+
+Resultado: revisão da dupla pendente. O trabalho foi organizado em commits por bloco na branch de auditoria.
+
 ## Registros históricos a complementar
 
 Para cada uso relevante ainda ausente, preencher com a data, a integrante, a ferramenta, o prompt ou um resumo fiel e o resultado após a revisão (aceito como veio, aceito com ajustes ou descartado).

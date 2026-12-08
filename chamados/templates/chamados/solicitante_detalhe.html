@@ -28,12 +28,12 @@
     {% endif %}
 </dl>
 {% if erro_cancelamento %}
-    <p>{{ erro_cancelamento }}</p>
+    <p class="erro">{{ erro_cancelamento }}</p>
 {% endif %}
 {% if chamado.status == "aberto" %}
     <form method="post" action="{% url 'cancelar_chamado' chamado.pk %}">
         {% csrf_token %}
-        <button type="submit">Cancelar chamado</button>
+        <button class="perigo" type="submit">Cancelar chamado</button>
     </form>
 {% endif %}
 <h2>Histórico</h2>
