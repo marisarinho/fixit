@@ -111,9 +111,17 @@ class FluxoTecnicoTests(TestCase):
         self.assertContains(resposta, "Meus atendimentos")
         self.assertQuerySetEqual(resposta.context["chamados"], [])
         self.assertEqual(self.client.get(self.rota("detalhe_chamado_tecnico")).status_code, 404)
-        for rota in ("atualizar_chamado_tecnico", "concluir_chamado_tecnico"):
+        for rota, dados in (
+            ("atualizar_chamado_tecnico", {"mensagem": "Tentativa sem autorização"}),
+            ("concluir_chamado_tecnico", {"solucao": "Tentativa sem autorização"}),
+        ):
             with self.subTest(rota=rota):
-                self.assertEqual(self.client.post(self.rota(rota)).status_code, 404)
+                self.assertEqual(self.client.post(self.rota(rota), dados).status_code, 404)
+        self.atendimento.refresh_from_db()
+        self.assertEqual(self.atendimento.tecnico, self.tecnico)
+        self.assertEqual(self.atendimento.status, Chamado.Status.EM_ANDAMENTO)
+        self.assertEqual(self.atendimento.solucao, "")
+        self.assertFalse(self.atendimento.historico.exists())
 
     def test_registra_atualizacao_no_historico_compartilhado(self):
         resposta = self.client.post(

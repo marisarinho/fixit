@@ -1,0 +1,125 @@
+:root {
+    color-scheme: light;
+    --fundo: #f2f5f6;
+    --texto: #16272c;
+    --suave: #435a61;
+    --borda: #cad9dc;
+    --destaque: #075e57;
+    --destaque-forte: #064841;
+    --superficie: #fff;
+    font-family: system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--texto); background: var(--fundo); line-height: 1.55; }
+a { color: var(--destaque); text-underline-offset: .18em; }
+a:hover { color: var(--destaque-forte); }
+:focus-visible { outline: 3px solid #297eae; outline-offset: 3px; }
+
+.cabecalho {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem 2rem;
+    flex-wrap: wrap;
+    padding: .9rem max(1rem, calc((100% - 68rem) / 2));
+    background: #103d3a;
+    color: white;
+}
+.cabecalho a { color: inherit; }
+.marca { font-weight: 800; font-size: 1.5rem; text-decoration: none; }
+.cabecalho nav { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem 1.1rem; }
+.cabecalho nav a { text-decoration: none; }
+.cabecalho nav a:hover { text-decoration: underline; }
+.cabecalho form { margin: 0; }
+.cabecalho button { background: transparent; border-color: #95c2bd; }
+.cabecalho button:hover { background: #285b56; }
+
+main {
+    width: min(68rem, calc(100% - 2rem));
+    margin: clamp(1rem, 4vw, 3rem) auto;
+    padding: clamp(1rem, 4vw, 2.25rem);
+    border: 1px solid var(--borda);
+    border-radius: 1rem;
+    background: var(--superficie);
+    overflow-wrap: break-word;
+}
+h1, h2 { line-height: 1.2; }
+h1 { margin: 0 0 1rem; font-size: clamp(1.7rem, 4vw, 2.35rem); }
+h2 { margin: 1.8rem 0 .7rem; font-size: 1.25rem; }
+dt { font-weight: 650; }
+dd { margin: 0 0 .65rem; }
+
+button, .botao {
+    display: inline-block;
+    padding: .53rem .85rem;
+    border: 1px solid transparent;
+    border-radius: .45rem;
+    background: var(--destaque);
+    color: white;
+    font: inherit;
+    font-weight: 650;
+    text-decoration: none;
+    cursor: pointer;
+}
+button:hover, .botao:hover { background: var(--destaque-forte); color: white; }
+.perigo { background: #a12731; }
+.perigo:hover { background: #7f1923; }
+
+form { margin: 1rem 0; }
+form p { margin: .75rem 0; }
+label { display: block; font-weight: 650; }
+input:not([type="hidden"]), select, textarea {
+    display: block;
+    width: 100%;
+    max-width: 36rem;
+    padding: .56rem .68rem;
+    border: 1px solid #899ea3;
+    border-radius: .4rem;
+    background: white;
+    color: var(--texto);
+    font: inherit;
+}
+textarea { resize: vertical; }
+.filtro label { margin-bottom: .25rem; }
+.filtro select { display: inline-block; width: auto; max-width: 100%; margin: 0 .35rem .35rem 0; }
+
+.chamados, .indicadores, .mensagens { margin: 1rem 0; padding: 0; list-style: none; }
+.chamados, .indicadores { display: grid; gap: .75rem; }
+.chamados > li, .indicadores > div {
+    padding: .85rem 1rem;
+    border: 1px solid var(--borda);
+    border-radius: .65rem;
+    background: #f8fbfb;
+}
+.chamados > li > a, .chamados > li > strong { display: block; font-weight: 700; }
+.chamados p { margin: .25rem 0; color: var(--suave); }
+.chamados form { margin: .65rem 0 0; }
+.selo {
+    display: inline-block;
+    margin: .25rem .2rem 0 0;
+    padding: .13rem .55rem;
+    border-radius: 1rem;
+    background: #e8edf0;
+    color: #2a444e;
+    font-size: .88rem;
+    font-weight: 650;
+}
+.status-aberto { background: #deedf8; color: #19496b; }
+.status-em_andamento, .urgencia-media { background: #fff1cd; color: #694700; }
+.status-concluido, .urgencia-baixa { background: #dff2e6; color: #135433; }
+.status-cancelado, .urgencia-alta { background: #fbe2e3; color: #80212e; }
+.indicadores { grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); }
+.indicadores dd { margin: .2rem 0 0; color: var(--destaque); font-size: 2rem; font-weight: 750; }
+
+.mensagens li, .errorlist, .erro {
+    margin: .5rem 0;
+    padding: .6rem .85rem;
+    border-inline-start: 4px solid currentColor;
+    border-radius: .25rem;
+}
+.mensagens li { background: #deedf8; color: #19496b; }
+.mensagens .success { background: #dff2e6; color: #135433; }
+.mensagens .warning { background: #fff1cd; color: #694700; }
+.mensagens .error, .errorlist, .erro { background: #fbe2e3; color: #80212e; }
+.errorlist { list-style: none; }

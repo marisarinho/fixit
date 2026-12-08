@@ -8,6 +8,12 @@ Prompt (Gemini): revisar a modelagem inicial do FixIt com os modelos Chamado e H
 
 Resultado: aceito com ajustes. A ideia de chamados, os papéis e o desenho inicial com `Chamado` e `HistoricoChamado` foram usados no planejamento. As histórias foram revisadas na proposta final, aprovada pelo professor; decisões de estado e autorização continuam pendentes.
 
+## 2026-11-17 — Mariana — base e esteira da primeira semana
+
+Prompt (Codex, resumo do registro em `f3e2dc4`): alterar o código da base e fornecer os comandos de terminal para execução pela integrante.
+
+Resultado: aceito para a base Django, o teste de integração e a cobertura. O registro daquela data aponta que o atalho do pre-commit no Windows precisou ser substituído por `python -m pre_commit`.
+
 ## 2026-11-17 — Mariana — modelos e regras de recusa
 
 Prompt (Codex): implementar Chamado e HistoricoChamado em chamados/models.py com validações em clean(), métodos adicionar_comentario, registrar_avaliacao e concluir para as três recusas e testes unitários em chamados/tests/unit/test_regras_chamado.py.
@@ -18,19 +24,19 @@ Resultado: aceito com ajustes. Foram implementados `Chamado`, `HistoricoChamado`
 
 Prompt (Codex): orientação passo a passo para montar os arquivos do Docker e testar a rota de saúde.
 
-Resultado: ambiente montado e testado no navegador; a configuração lê `DJANGO_SECRET_KEY` do ambiente.
+Resultado: aceito com ajustes — corrigidos os nomes e o conteúdo dos arquivos de ambiente; o Docker foi testado no navegador.
 
 ## 2026-11-23 — Maria Clara — autenticação e áreas por grupo
 
 Prompt (Codex): implementar login e logout nativos do Django, grupos Solicitante e Técnico, proteção por URL, template base e testes com cobertura acima de 95%.
 
-Resultado: foram implementadas as áreas protegidas, o menu por grupo e os testes de integração. A especificação está em `docs/autenticacao.md`.
+Resultado: aceito como veio — foram mantidos o login e logout nativos, a proteção por grupo, o template base e os testes. A especificação está em `docs/autenticacao.md`.
 
-## Fluxo do Técnico — Semana 2
+## 2026-12-06 — Maria Clara — fluxo do técnico (Semana 2)
 
 Prompt (Codex): implementar as histórias H6 a H10 reaproveitando os modelos, as regras e a proteção por grupo. Verificar a Recusa 3, as permissões e a cobertura com o executor do Django.
 
-Resultado: a implementação e os testes seguem a especificação em `docs/fluxo-tecnico.md`.
+Resultado: aceito com ajustes — o fluxo reutilizou o histórico e as recusas do modelo e reforçou a transição de cancelamento para preservar atribuições simultâneas. A especificação está em `docs/fluxo-tecnico.md`.
 
 ## 2026-12-05 — Mariana — fluxo do solicitante (Semana 2)
 
@@ -43,3 +49,19 @@ Resultado: implementado o fluxo completo do solicitante (H1 a H5) em etapas incr
 Prompt (Antigravity): implementar o comando idempotente carregar_dados_iniciais (BaseCommand com get_or_create) integrado ao Dockerfile e docker-compose.yml, testes em chamados/tests/integration/test_carga_inicial.py e atualização do README.md com contas, rotas e localização das três recusas.
 
 Resultado: implementado o comando `chamados/management/commands/carregar_dados_iniciais.py` com testes de integração em `chamados/tests/integration/test_carga_inicial.py`, atualizado o ambiente Docker e completado o `README.md` com portas, contas, localização das recusas, CI e roteiro de apresentação.
+
+## 2026-12-07 — Maria Clara — auditoria de entrega
+
+Prompt (Codex): comparar o repositório com os requisitos finais de RAD, corrigir lacunas pontuais, revisar testes e documentação e validar o Docker a partir de um clone limpo.
+
+Resultado: correções registradas na branch de auditoria, pendentes de revisão pela dupla.
+
+## 2026-12-08 — Maria Clara — fechamento da entrega
+
+Prompt (Codex): revisar documentação e artefatos de IA, estilizar os templates com CSS próprio e validar a versão de entrega em um clone limpo.
+
+Resultado: revisão da dupla pendente. O trabalho foi organizado em commits por bloco na branch de auditoria.
+
+## Registros históricos a complementar
+
+Para cada uso relevante ainda ausente, preencher com a data, a integrante, a ferramenta, o prompt ou um resumo fiel e o resultado após a revisão (aceito como veio, aceito com ajustes ou descartado).
